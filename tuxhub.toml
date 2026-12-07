@@ -9,7 +9,7 @@
 
 id = "always-online"
 name = "Always Online"
-version = "0.1.0"
+version = "0.2.0"
 description = "Keeps Discord, Steam and other apps from setting you to away while you are at the computer."
 icon = "assets/icon.svg"
 
@@ -25,6 +25,10 @@ args = ["daemon"]
 [uninstall]
 command = "tuxhub-always-online"
 args = ["uninstall"]
+
+# tuxhub 0.15.0 and newer back up the settings through the service.
+[backup]
+mode = "live"
 
 [[actions]]
 id = "toggle"

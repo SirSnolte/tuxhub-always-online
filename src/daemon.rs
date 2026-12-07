@@ -11,6 +11,7 @@
 //! (`$XDG_RUNTIME_DIR/tuxhub/always-online.sock`, one JSON object per line),
 //! so all of them always show the same state.
 
+use crate::backup;
 use crate::config::{Config, Impulse};
 use crate::engine::{Engine, State};
 use crate::impulse::{self, Device};
@@ -70,12 +71,40 @@ enum Msg {
     Terminate,
 }
 
+/// Takes the lock of the service; `None` while another process holds it.
+fn lock() -> io::Result<Option<std::fs::File>> {
+    let dir = paths::runtime_dir()?;
+    std::fs::create_dir_all(&dir)?;
+    try_lock(&dir.join(LOCK_NAME))
+}
+
+/// Answers `backup.export` or `backup.import` without a running service,
+/// which cannot start meanwhile.
+pub fn backup_offline(method: &str, params: &Value) -> io::Result<Value> {
+    let Some(_lock) = lock()? else {
+        return Err(io::Error::other(
+            "the service is starting or stopping; try again in a moment",
+        ));
+    };
+    let failed = |f: Failure| io::Error::other(f.message);
+    if method == "backup.export" {
+        return backup::export(&Config::load(), params).map_err(failed);
+    }
+    let (cfg, result) = backup::import(params).map_err(failed)?;
+    if let Some(cfg) = cfg {
+        cfg.save()
+            .map_err(|e| io::Error::other(format!("backup.write-failed: {e}")))?;
+        if let Err(e) = integration::refresh(&cfg) {
+            eprintln!("desktop integration: {e}");
+        }
+    }
+    Ok(result)
+}
+
 /// Runs the service until it is terminated. Returns `Ok(false)` if another
 /// instance is already running.
 pub fn run() -> io::Result<bool> {
-    let dir = paths::runtime_dir()?;
-    std::fs::create_dir_all(&dir)?;
-    let Some(lock) = try_lock(&dir.join(LOCK_NAME))? else {
+    let Some(lock) = lock()? else {
         return Ok(false);
     };
     let socket = socket_path()?;
@@ -440,10 +469,18 @@ impl Service {
         if cfg == self.cfg {
             return Ok(());
         }
-        if let Some(path) = &self.store {
-            cfg.save_to(path)
-                .map_err(|e| format!("could not save the settings: {e}"))?;
-        }
+        self.save(&cfg)
+            .map_err(|e| format!("could not save the settings: {e}"))?;
+        self.apply_config(cfg, origin);
+        Ok(())
+    }
+
+    fn save(&self, cfg: &Config) -> io::Result<()> {
+        self.store.as_ref().map_or(Ok(()), |path| cfg.save_to(path))
+    }
+
+    /// Uses the saved `cfg` and tells the clients.
+    fn apply_config(&mut self, cfg: Config, origin: Option<u64>) {
         let old = std::mem::replace(&mut self.cfg, cfg);
         if old.impulse != self.cfg.impulse {
             // The new kind goes out at once, from a new device.
@@ -461,7 +498,6 @@ impl Service {
                 .notify_except(origin, "changed", json!({ "values": values }));
         }
         self.clients.notify("config", json!(self.cfg));
-        Ok(())
     }
 
     /// Sends one impulse of the chosen kind, whatever the state. Uses a device
@@ -506,6 +542,21 @@ impl Service {
                 let cfg = self.cfg.merged(params)?;
                 self.set_config(cfg, None)?;
                 Ok(json!(self.cfg))
+            }
+            "backup.describe" => Ok(backup::describe(
+                params.get("locale").and_then(Value::as_str).unwrap_or("en"),
+            )),
+            "backup.export" => backup::export(&self.cfg, &params),
+            "backup.import" => {
+                let (cfg, result) = backup::import(&params)?;
+                if let Some(cfg) = cfg {
+                    // Saved and announced even without a change, so that the
+                    // file exists after a restore.
+                    self.save(&cfg)
+                        .map_err(|e| format!("backup.write-failed: {e}"))?;
+                    self.apply_config(cfg, None);
+                }
+                Ok(result)
             }
             "impulse.test" => self.test_impulse(),
             "access.setup" => {

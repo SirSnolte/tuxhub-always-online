@@ -4,6 +4,17 @@ All notable changes are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - Unreleased
+
+### Added
+
+- Backup and restore with tuxhub 0.15.0 or newer (`backup.describe`,
+  `backup.export` and `backup.import` on the live interface) with all
+  settings, including whether Always Online is switched on.
+- `tuxhub-always-online backup export <dir>` and `backup import <dir>` do the
+  same without tuxhub. A restore is checked completely before anything
+  changes and takes effect at once in a running service.
+
 ## [0.1.0] - 2026-11-01
 
 Requires tuxhub 0.7.0 or newer to be used inside tuxhub.

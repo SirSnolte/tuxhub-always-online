@@ -201,6 +201,19 @@ impl Config {
         cfg.validate()?;
         Ok(cfg)
     }
+
+    /// The settings of a backup. Settings missing from `values` get their
+    /// default, unknown ones are ignored, invalid ones are an error.
+    pub fn restored(values: &serde_json::Map<String, serde_json::Value>) -> Result<Self, String> {
+        let defaults = Self::default();
+        let mut all = serde_json::to_value(&defaults).unwrap();
+        for (k, v) in all.as_object_mut().unwrap() {
+            if let Some(value) = values.get(k) {
+                *v = value.clone();
+            }
+        }
+        defaults.merged(all)
+    }
 }
 
 #[cfg(test)]

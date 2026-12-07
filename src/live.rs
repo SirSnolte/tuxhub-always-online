@@ -40,7 +40,7 @@ impl From<&str> for Failure {
     }
 }
 
-fn on_field(field: &str, message: impl Into<String>) -> Failure {
+pub(crate) fn on_field(field: &str, message: impl Into<String>) -> Failure {
     Failure {
         message: message.into(),
         field: Some(field.to_string()),

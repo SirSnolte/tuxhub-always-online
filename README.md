@@ -100,10 +100,20 @@ tuxhub-always-online status    # state, next impulse, schedule
 tuxhub-always-online on        # start keeping you online
 tuxhub-always-online off
 tuxhub-always-online test      # send one impulse now
+tuxhub-always-online backup export ~/online-backup  # save to a new folder
+tuxhub-always-online backup import ~/online-backup  # restore from it
 ```
 
 The schedule and the other options are set in the window or in tuxhub; they
 are stored in `~/.config/tuxhub-always-online/config.json`.
+
+### Backup
+
+tuxhub 0.15.0 and newer include Always Online in their backups. The `backup`
+commands above do the same without tuxhub.
+A restore also brings back whether Always Online was switched on.
+The folder has to be accessible only to you (mode 0700), which is how
+`export` creates it.
 
 ## Good to know
 

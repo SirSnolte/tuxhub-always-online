@@ -1,7 +1,8 @@
 use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
 use std::io;
-use tuxhub_always_online::{client, daemon, impulse, integration, window};
+use std::path::PathBuf;
+use tuxhub_always_online::{backup, client, daemon, impulse, integration, window};
 
 /// Keeps Discord, Steam and other apps from setting you to away while you are
 /// at the computer, by sending a harmless input event at a fixed interval.
@@ -27,6 +28,11 @@ enum Command {
     Test,
     /// Grant access to /dev/uinput once (asks for the administrator password)
     Setup,
+    /// Back up or restore the settings
+    Backup {
+        #[command(subcommand)]
+        action: BackupAction,
+    },
     /// Install for the current user from the extracted release folder
     Install {
         /// Install even if tuxhub already manages an installation
@@ -38,6 +44,24 @@ enum Command {
         /// Also remove the settings
         #[arg(long)]
         purge: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum BackupAction {
+    /// Write the chosen groups into a new or an empty private folder
+    Export {
+        dir: PathBuf,
+        /// Comma-separated groups: only settings exists
+        #[arg(long, value_delimiter = ',')]
+        groups: Option<Vec<String>>,
+    },
+    /// Replace the chosen groups with those of a backup folder
+    Import {
+        dir: PathBuf,
+        /// Comma-separated groups: only settings exists
+        #[arg(long, value_delimiter = ',')]
+        groups: Option<Vec<String>>,
     },
 }
 
@@ -74,6 +98,7 @@ fn run(cmd: Command) -> io::Result<()> {
             println!("Access to /dev/uinput is set up.");
             Ok(())
         }
+        Command::Backup { action } => run_backup(action),
         Command::Install { force } => {
             let dir = integration::install(force)?;
             println!("Installed to {}.", dir.display());
@@ -92,6 +117,36 @@ fn run(cmd: Command) -> io::Result<()> {
             Ok(())
         }
     }
+}
+
+/// Goes through the running service, so that it uses the restored settings
+/// at once, and works on the files directly if none runs.
+fn run_backup(action: BackupAction) -> io::Result<()> {
+    let (method, dir, groups) = match action {
+        BackupAction::Export { dir, groups } => ("backup.export", dir, groups),
+        BackupAction::Import { dir, groups } => ("backup.import", dir, groups),
+    };
+    let dir = std::path::absolute(dir)?;
+    if method == "backup.export" && !dir.exists() {
+        backup::create_private_dir(&dir)?;
+    }
+    let params = json!({ "dir": dir, "groups": groups });
+    let result = match client::connect() {
+        Ok(stream) => client::request_on(&stream, method, params)?,
+        Err(_) => daemon::backup_offline(method, &params)?,
+    };
+    if method == "backup.export" {
+        println!("Exported to {}.", dir.display());
+    } else {
+        let applied: Vec<&str> = result["applied"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        println!("Restored: {}", applied.join(", "));
+    }
+    Ok(())
 }
 
 fn set(enabled: bool) -> io::Result<()> {
