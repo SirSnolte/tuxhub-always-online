@@ -1,11 +1,29 @@
-<p align="center">
-  <img src="assets/icon.svg" width="96" height="96" alt="Always Online icon">
-</p>
-
-<h1 align="center">Always Online</h1>
+<h1 align="center">
+  <img src="assets/readme/hero.svg" alt="Always Online" width="100%">
+</h1>
 
 <p align="center">
   Stay online in Discord, Steam and other apps while you are at the computer.
+</p>
+
+<p align="center">
+  <a href="https://github.com/SirSnolte/tuxhub-always-online/releases/latest"><img src="https://img.shields.io/github/v/release/SirSnolte/tuxhub-always-online?style=for-the-badge&color=36a466&labelColor=15181d&label=release" alt="Latest release"></a>
+  <a href="https://github.com/SirSnolte/tuxhub-always-online/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/SirSnolte/tuxhub-always-online/ci.yml?style=for-the-badge&labelColor=15181d&label=tests" alt="Test status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/SirSnolte/tuxhub-always-online?style=for-the-badge&color=36a466&labelColor=15181d" alt="License: MIT"></a>
+  <br>
+  <img src="https://img.shields.io/badge/Linux-supported-5fd08e?style=flat-square&logo=linux&logoColor=white&labelColor=15181d" alt="Linux supported">
+  <a href="https://github.com/SirSnolte/tuxhub"><img src="https://img.shields.io/badge/Part%20of-tuxhub-5fd08e?style=flat-square&labelColor=15181d" alt="Part of tuxhub"></a>
+</p>
+
+<p align="center">
+  <b><a href="#installation">Installation</a></b> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
+  <img src="assets/readme/window.png" alt="The Always Online window" width="640">
 </p>
 
 Apps set you to "away" when you have not touched the keyboard or mouse for a

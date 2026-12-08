@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="Always Online: Never shown as away while you are at the computer.">
+  <defs>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#4fc97f" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#4fc97f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2128"/><stop offset="1" stop-color="#121419"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5fd08e"/><stop offset="1" stop-color="#36a466"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity=".04"/>
+    </pattern>
+    <style>
+      .g{animation:breathe 6s ease-in-out infinite}
+      @keyframes breathe{0%,100%{opacity:.6}50%{opacity:1}}
+      @media (prefers-reduced-motion:reduce){.g{animation:none}}
+      text{font-family:"Segoe UI","Inter",system-ui,-apple-system,sans-serif}
+    </style>
+  </defs>
+  <rect width="1280" height="360" rx="24" fill="#0d0f13"/>
+  <rect width="1280" height="360" rx="24" fill="url(#grid)"/>
+  <ellipse class="g" cx="260" cy="180" rx="260" ry="180" fill="url(#glow)"/>
+  <g transform="translate(150 70) scale(.215)">
+  <rect x="32" y="32" width="960" height="960" rx="224" fill="url(#bg)"/>
+  <rect x="32.5" y="32.5" width="959" height="959" rx="223.5" fill="none" stroke="#ffffff" stroke-opacity="0.06"/>
+  <circle cx="480" cy="372" r="140" fill="#3a414d"/>
+  <path d="M190 780a290 250 0 0 1 580 0z" fill="#3a414d"/>
+  <circle cx="738" cy="738" r="150" fill="#121419"/>
+  <circle cx="738" cy="738" r="104" fill="url(#accent)"/>
+  </g>
+  <text x="426" y="166" font-size="84" font-weight="700" letter-spacing="-3" fill="#e9edf2">Always Online</text>
+  <text x="430" y="222" font-size="28" fill="#9aa4b2">Never shown as away while you are at the computer.</text>
+  <g font-size="17" font-weight="600" fill="#cfd6de">
+    <rect x="430" y="268" width="120" height="36" rx="18" fill="#ffffff" fill-opacity=".05" stroke="#ffffff" stroke-opacity=".12"/>
+    <text x="490" y="292" text-anchor="middle">Linux</text>
+    <rect x="566" y="268" width="140" height="36" rx="18" fill="#ffffff" fill-opacity=".05" stroke="#ffffff" stroke-opacity=".12"/>
+    <text x="636" y="292" text-anchor="middle">tuxhub tool</text>
+  </g>
+</svg>
