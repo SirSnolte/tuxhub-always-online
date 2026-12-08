@@ -113,9 +113,12 @@ impl Env {
             json!({ "id": 1, "method": method, "params": params })
         )
         .unwrap();
-        let mut line = String::new();
-        BufReader::new(&stream).read_line(&mut line).unwrap();
-        let msg: Value = serde_json::from_str(&line).unwrap();
+        // Notifications to all clients may arrive before the answer.
+        let msg = BufReader::new(&stream)
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(&line.unwrap()).unwrap())
+            .find(|msg| msg["id"] == 1)
+            .expect("the service closed the connection");
         match msg.get("error") {
             Some(e) => Err(e.clone()),
             None => Ok(msg["result"].clone()),
@@ -123,10 +126,10 @@ impl Env {
     }
 
     /// Sends a request and does not wait for the answer.
-    fn nudge(&self) {
+    fn send(&self, method: &str) {
         let stream = UnixStream::connect(self.socket()).unwrap();
         let mut w = &stream;
-        writeln!(w, r#"{{"id":1,"method":"status"}}"#).unwrap();
+        writeln!(w, "{}", json!({ "id": 1, "method": method })).unwrap();
     }
 
     fn wait_for_service(&self) {
@@ -341,7 +344,8 @@ fn a_development_build_writes_no_integration() {
         .unwrap();
     env.call("config.set", json!({ "start_at_login": true }))
         .unwrap();
-    env.call("quit", json!({})).unwrap();
+    // The service may end before its answer is sent.
+    env.send("quit");
     let _ = daemon.wait();
     assert!(!env.data().join("applications").exists());
     assert!(!env.config().join("autostart").exists());
@@ -428,7 +432,7 @@ fn the_service_restarts_after_an_update() {
     // The service looks at the executable whenever it wakes up; any request does.
     // It restarts right after it has answered, so the answer may be cut off:
     // the request is only a nudge here and its reply is not read.
-    env.nudge();
+    env.send("status");
     assert!(
         wait_until(Duration::from_secs(10), || {
             std::fs::metadata(env.socket()).is_ok_and(|m| m.ino() != before)
