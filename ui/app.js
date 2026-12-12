@@ -6,6 +6,10 @@
 
 const STRINGS = {
   en: {
+    "nav.label": "Sections",
+    "nav.status": "Always Online",
+    "nav.schedule": "Schedule",
+    "nav.options": "Options",
     enabled: "Keep me online",
     "state.offline": "Connecting",
     "state.offline.detail": "Waiting for the Always Online service.",
@@ -66,6 +70,10 @@ const STRINGS = {
     footer: "Always Online {version}",
   },
   de: {
+    "nav.label": "Bereiche",
+    "nav.status": "Always Online",
+    "nav.schedule": "Zeitplan",
+    "nav.options": "Optionen",
     enabled: "Online halten",
     "state.offline": "Verbinde",
     "state.offline.detail": "Warte auf den Always-Online-Dienst.",
@@ -258,6 +266,7 @@ function segments(d) {
 function applyTexts() {
   document.documentElement.lang = locale;
   for (const n of document.querySelectorAll("[data-i18n]")) n.textContent = t(n.dataset.i18n);
+  for (const n of document.querySelectorAll("[data-i18n-aria-label]")) n.setAttribute("aria-label", t(n.dataset.i18nAriaLabel));
 }
 
 function stateDetail(state) {
@@ -525,8 +534,29 @@ setInterval(() => {
   if (!document.hidden && svc.state === "sending") $("state-detail").textContent = stateDetail("sending");
 }, 1000);
 
+// ------------------------------------------------------------------ Tabs
+
+const PAGES = ["status", "schedule", "options"];
+
+function currentPage() {
+  const page = location.hash.slice(1);
+  return PAGES.includes(page) ? page : "status";
+}
+
+function showPage() {
+  const page = currentPage();
+  for (const s of document.querySelectorAll("main > section")) s.hidden = s.dataset.section !== page;
+  $("tabs").active = page;
+}
+
+$("tabs").addEventListener("wa-tab-show", (e) => {
+  if (e.detail.name !== currentPage()) location.hash = `#${e.detail.name}`;
+});
+window.addEventListener("hashchange", showPage);
+
 if (tuxhub.standalone) document.documentElement.dataset.standalone = "";
 applyTheme(matchMedia("(prefers-color-scheme: dark)").matches);
 buildWeek();
+showPage();
 render();
 load();

@@ -4,6 +4,17 @@ All notable changes are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-12
+
+### Changed
+
+- The interface is laid out like the other tuxhub tools: tabs in a top bar
+  that stays in place (**Always Online** with the status, **Schedule** and
+  **Options**), and the content centred in a column of at most 960 pixels,
+  also inside tuxhub, where it used to stick to the left edge.
+- **Send an impulse** moved to the **Options** tab. Warnings and errors show
+  below the tabs on every tab.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

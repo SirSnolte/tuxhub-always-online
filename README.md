@@ -23,7 +23,9 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/window.png" alt="The Always Online window" width="640">
+  <img src="assets/readme/window.png" alt="The Always Online tab: status and the main switch" width="640">
+  <br>
+  <img src="assets/readme/options.png" alt="The Options tab: interval, impulse, longest run and start at login" width="640">
 </p>
 
 Apps set you to "away" when you have not touched the keyboard or mouse for a
@@ -105,11 +107,11 @@ and run `sudo modprobe uinput && sudo udevadm control --reload-rules && sudo ude
 
 1. Open Always Online from the application menu or in tuxhub.
 2. Switch **Keep me online** on.
-3. Optionally switch on the **Schedule** and set the windows, or set a longest
-   run.
+3. Optionally switch on the schedule in the **Schedule** tab and set the
+   windows, or set a longest run in **Options**.
 
-**Send an impulse** tests that access and the impulse work, whatever the
-switch and the schedule say.
+**Send an impulse** in **Options** tests that access and the impulse work,
+whatever the switch and the schedule say.
 
 ### Command line
 

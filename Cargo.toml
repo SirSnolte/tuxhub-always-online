@@ -1,6 +1,6 @@
 [package]
 name = "tuxhub-always-online"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Keeps Discord, Steam and other apps from setting you to away while you are at the computer"
 license = "MIT"

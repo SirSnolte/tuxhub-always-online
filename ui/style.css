@@ -1,34 +1,74 @@
 /* Layout of Always Online. Colors, controls and base styles come from Web
    Awesome and theme.css; only what is specific to this interface is here. */
 
-/* The body scrolls instead of the document: WebKitGTK draws a stray pixel
-   at the top left of an embedded page whose document scrolls. */
-html {
+/* The content scrolls instead of the document: WebKitGTK draws a stray
+   pixel at the top left of an embedded page whose document scrolls. */
+html,
+body {
   height: 100%;
   overflow: hidden;
 }
 body {
-  height: 100%;
-  overflow-y: auto;
   background: transparent;
 }
-
 /* The standalone window has no surrounding tuxhub page. */
 :root[data-standalone] body {
   background: var(--wa-color-surface-lowered);
 }
 
+/* Layout classes set `display`; hidden elements stay hidden. */
+[hidden] {
+  display: none !important;
+}
+
+.content {
+  height: 100%;
+  overflow-y: auto;
+}
+/* Tabs like in the other tools: tuxhub has its menu on the left. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  max-width: 960px;
+  margin-inline: auto;
+  /* Narrow windows scroll the tabs, not the page. */
+  overflow-x: clip;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--wa-space-m);
+  background: var(--wa-color-surface-lowered);
+}
+#tabs {
+  flex: 1;
+  min-width: 0;
+}
+#tabs wa-tab::part(base) {
+  padding-inline: var(--wa-space-m);
+}
+wa-tab-group::part(body) {
+  display: none;
+}
+
 main {
-  max-width: 760px;
-  /* Inside tuxhub the page sits in the tool area, which has the margin. The
-     small padding leaves room for the card shadows; tuxhub pulls the frame out
-     by the same amount. */
-  padding: var(--wa-space-2xs);
+  max-width: 960px;
+  margin-inline: auto;
+  /* Inside tuxhub the tool area has the margin; this leaves room for the
+     card shadows. */
+  padding: var(--wa-space-l) var(--wa-space-2xs) var(--wa-space-2xs);
   gap: var(--tuxhub-card-gap);
 }
+:root[data-standalone] .topbar {
+  padding: var(--wa-space-xs) var(--tuxhub-page-margin) 0;
+}
 :root[data-standalone] main {
-  margin-inline: auto;
-  padding: var(--tuxhub-page-margin);
+  padding: var(--wa-space-l) var(--tuxhub-page-margin) var(--tuxhub-page-margin);
+}
+section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tuxhub-card-gap);
 }
 
 .error {
