@@ -4,6 +4,23 @@ All notable changes are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-12
+
+### Changed
+
+- The password window of **Set up access** says what the password is for:
+  "Allow Always Online to keep you shown as online". The setup installs its
+  own polkit action, `io.github.sirsnolte.tuxhub.always-online.input-access`,
+  with a fixed helper in `/usr/local/libexec/tuxhub-always-online/` that takes
+  no arguments, instead of running a shell command through pkexec.
+- Right before the system asks for the password, the window, the page in
+  tuxhub and the command line say what it is for, and that the very first
+  window still shows a technical command.
+- Closing the password window is no longer reported as a failed setup.
+- `uninstall` removes the polkit policy and the helpers again, after saying
+  that the system will ask for the password. Cancelling keeps them and the
+  rest of the uninstall still succeeds.
+
 ## [0.3.0] - 2026-12-12
 
 ### Changed

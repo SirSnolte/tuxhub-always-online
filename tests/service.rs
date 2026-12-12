@@ -515,3 +515,90 @@ fn the_device_is_gone_when_the_service_ends() {
     assert!(service.exits_within(Duration::from_secs(5)).is_some());
     assert!(wait_until(Duration::from_secs(3), || our_nodes().is_empty()));
 }
+
+/// The `setup` notifications until the one that ends the setup.
+fn setup_notes(conn: &mut common::Conn) -> Vec<Value> {
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        let notes = conn.notes("setup", Duration::from_millis(200));
+        if notes.iter().any(|n| n["state"] == "done") {
+            return notes;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "no end of the setup: {notes:?}"
+        );
+    }
+}
+
+#[test]
+fn the_setup_says_what_the_password_is_for_before_asking() {
+    let env = Env::new("setup");
+    env.fake_pkexec(0);
+    let _daemon = env.daemon();
+    let mut conn = env.connect();
+    conn.hello();
+    assert_eq!(conn.call("access.setup", Value::Null).unwrap(), json!(true));
+    let notes = setup_notes(&mut conn);
+    assert_eq!(
+        notes,
+        [
+            json!({ "state": "asking", "first": true }),
+            json!({ "state": "done", "cancelled": false, "error": null }),
+        ]
+    );
+    // The first time goes through the bootstrap, which installs the helper.
+    assert!(
+        env.pkexec_log().starts_with("/bin/sh\n-c\n"),
+        "{}",
+        env.pkexec_log()
+    );
+}
+
+#[test]
+fn a_closed_password_window_is_no_error() {
+    let env = Env::new("setup-cancel");
+    env.fake_pkexec(126);
+    let _daemon = env.daemon();
+    let mut conn = env.connect();
+    conn.hello();
+    conn.call("action", json!({ "id": "setup" })).unwrap();
+    let notes = setup_notes(&mut conn);
+    assert_eq!(
+        notes.last().unwrap(),
+        &json!({ "state": "done", "cancelled": true, "error": null })
+    );
+}
+
+#[test]
+fn a_failed_setup_reports_the_error() {
+    let env = Env::new("setup-fail");
+    env.fake_pkexec(1);
+    let _daemon = env.daemon();
+    let mut conn = env.connect();
+    conn.hello();
+    conn.call("access.setup", Value::Null).unwrap();
+    let notes = setup_notes(&mut conn);
+    let done = notes.last().unwrap();
+    assert_eq!(done["cancelled"], json!(false));
+    assert!(
+        done["error"]
+            .as_str()
+            .is_some_and(|e| e.contains("exit code 1")),
+        "{done}"
+    );
+}
+
+#[test]
+fn the_command_line_setup_says_what_the_password_is_for() {
+    let env = Env::new("setup-cli");
+    env.fake_pkexec(126);
+    let out = env.command().arg("setup").output().unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "cancelling is no error: {out:?}");
+    assert!(
+        stdout.starts_with("Your system will ask for your password"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("Cancelled"), "{stdout}");
+}

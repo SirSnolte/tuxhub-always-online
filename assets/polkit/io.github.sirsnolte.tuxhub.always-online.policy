@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Password prompts of tuxhub Always Online. Each action starts one fixed
+     helper that takes no arguments. -->
+<policyconfig>
+  <vendor>tuxhub</vendor>
+  <vendor_url>https://github.com/SirSnolte/tuxhub-always-online</vendor_url>
+
+  <action id="io.github.sirsnolte.tuxhub.always-online.input-access">
+    <description>Set up the input access of Always Online</description>
+    <description xml:lang="de">Eingabezugriff von Always Online einrichten</description>
+    <message>Allow Always Online to keep you shown as online</message>
+    <message xml:lang="de">Always Online erlauben, dich als online anzuzeigen</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/tuxhub-always-online/input-access</annotate>
+  </action>
+
+  <action id="io.github.sirsnolte.tuxhub.always-online.remove">
+    <description>Remove the system files of Always Online</description>
+    <description xml:lang="de">Systemdateien von Always Online entfernen</description>
+    <message>Remove the system files of Always Online</message>
+    <message xml:lang="de">Systemdateien von Always Online entfernen</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/tuxhub-always-online/remove</annotate>
+  </action>
+</policyconfig>

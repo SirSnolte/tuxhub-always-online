@@ -8,9 +8,8 @@
 use crate::config::Impulse;
 use evdev::uinput::VirtualDevice;
 use evdev::{AttributeSet, EventType, InputEvent, KeyCode, RelativeAxisCode};
-use std::io::{self, Write};
+use std::io;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 pub const DEVICE_NAME: &str = "tuxhub-always-online";
@@ -107,33 +106,10 @@ fn explain(e: io::Error) -> io::Error {
 
 /// udev rule that gives the logged-in user access to `/dev/uinput`. It is the
 /// same file and text as in the other tuxhub tools, so one setup serves all.
+/// [`crate::access`] installs it.
 pub const UDEV_RULE_PATH: &str = "/etc/udev/rules.d/60-tuxhub-uinput.rules";
 pub const UDEV_RULE: &str =
     "KERNEL==\"uinput\", SUBSYSTEM==\"misc\", TAG+=\"uaccess\", OPTIONS+=\"static_node=uinput\"\n";
-
-/// Installs the udev rule with `pkexec`, which asks for the password in a
-/// graphical dialog. The rule is passed on standard input, not interpolated
-/// into the shell command.
-pub fn setup_access() -> io::Result<()> {
-    let script = format!(
-        "cat > {UDEV_RULE_PATH} && modprobe uinput && \
-         udevadm control --reload-rules && udevadm trigger --name-match=uinput"
-    );
-    let mut child = Command::new("pkexec")
-        .args(["sh", "-c", &script])
-        .stdin(Stdio::piped())
-        .spawn()?;
-    child
-        .stdin
-        .take()
-        .expect("stdin is piped")
-        .write_all(UDEV_RULE.as_bytes())?;
-    if child.wait()?.success() {
-        Ok(())
-    } else {
-        Err(io::Error::other("the setup was cancelled or failed"))
-    }
-}
 
 #[cfg(test)]
 mod tests {

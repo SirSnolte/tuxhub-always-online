@@ -32,6 +32,8 @@ const STRINGS = {
       "Sending impulses needs access to /dev/uinput, once. Setting it up asks for your password and adds a rule for your user session.",
     "problem.setup": "Set up access",
     "problem.setupFailed": "Setup failed: {error}",
+    "setup.asking": "Your system will ask for your password to let Always Online keep you shown as online.",
+    "setup.first": "This first time, the window shows a technical command instead.",
     "schedule.title": "Schedule",
     "schedule.use": "Use schedule",
     "schedule.help.on": "Impulses are only sent inside the windows. A window can reach past midnight.",
@@ -96,6 +98,8 @@ const STRINGS = {
       "Zum Senden der Impulse braucht das Tool einmalig Zugriff auf /dev/uinput. Das Einrichten fragt nach deinem Passwort und legt eine Regel für deine Sitzung an.",
     "problem.setup": "Zugriff einrichten",
     "problem.setupFailed": "Einrichten fehlgeschlagen: {error}",
+    "setup.asking": "Gleich fragt dein System nach deinem Passwort, damit Always Online dich als online anzeigen kann.",
+    "setup.first": "Beim ersten Mal zeigt das Fenster stattdessen einen technischen Befehl.",
     "schedule.title": "Zeitplan",
     "schedule.use": "Zeitplan verwenden",
     "schedule.help.on":
@@ -146,6 +150,8 @@ let svc = { state: "offline" };
 /** When `svc` arrived, to count the times in it down. */
 let statusAt = Date.now();
 let setupError = null;
+// Set while the system asks for the password: { first }.
+let setupAsking = null;
 /** Windows with an invalid entry that is not sent: weekday index to the day as typed. */
 const drafts = new Map();
 const dayErrors = new Map();
@@ -306,7 +312,11 @@ function renderStatus() {
   else if (state === "no_access") problem = t("problem.no-access");
   $("problem").classList.toggle("hidden", !problem);
   $("problem-text").textContent = problem ?? "";
-  $("setup").classList.toggle("hidden", state !== "no_access" && !setupError);
+  $("setup").classList.toggle("hidden", (state !== "no_access" && !setupError) || !!setupAsking);
+  $("asking").classList.toggle("hidden", !setupAsking);
+  $("asking-text").textContent = setupAsking
+    ? [t("setup.asking"), setupAsking.first ? t("setup.first") : ""].join(" ").trim()
+    : "";
   $("footer").textContent = svc.version ? t("footer", { version: svc.version }) : "";
 }
 
@@ -492,8 +502,11 @@ tuxhub.on("config", (c) => {
   config = c;
   render();
 });
-tuxhub.on("setup", ({ error }) => {
-  setupError = error;
+// The service says what the password is for before the system asks, and
+// ends with the result. A closed password window is no error.
+tuxhub.on("setup", ({ state, first, error }) => {
+  setupAsking = state === "asking" ? { first: !!first } : null;
+  setupError = state === "asking" ? null : (error ?? null);
   renderStatus();
 });
 function applyTheme(dark) {

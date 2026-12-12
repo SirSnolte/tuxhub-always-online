@@ -50,6 +50,7 @@ impl Env {
             .env("XDG_CONFIG_HOME", self.root.join("config"))
             .env("XDG_DATA_HOME", self.root.join("data"))
             .env("XDG_RUNTIME_DIR", &self.runtime)
+            .env("TUXHUB_ALWAYS_ONLINE_TEST_ROOT", self.system())
             .env_remove("DBUS_SESSION_BUS_ADDRESS")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -83,6 +84,31 @@ impl Env {
             next: 0,
             notes: Vec::new(),
         }
+    }
+
+    /// Stands in for `/` for the password prompts: no test reaches polkit.
+    pub fn system(&self) -> PathBuf {
+        self.root.join("system")
+    }
+
+    /// A fake pkexec that records its arguments and ends with `code`.
+    pub fn fake_pkexec(&self, code: i32) {
+        use std::os::unix::fs::PermissionsExt;
+        let bin = self.system().join("usr/bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let log = self.system().join("pkexec.log");
+        let script = format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$@\" >> '{}'\ncat > /dev/null\nexit {code}\n",
+            log.display()
+        );
+        std::fs::write(bin.join("pkexec"), script).unwrap();
+        std::fs::set_permissions(bin.join("pkexec"), std::fs::Permissions::from_mode(0o755))
+            .unwrap();
+    }
+
+    /// Arguments of every pkexec call, one per line.
+    pub fn pkexec_log(&self) -> String {
+        std::fs::read_to_string(self.system().join("pkexec.log")).unwrap_or_default()
     }
 
     pub fn config_file(&self) -> PathBuf {

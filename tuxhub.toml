@@ -9,7 +9,7 @@
 
 id = "always-online"
 name = "Always Online"
-version = "0.3.0"
+version = "0.4.0"
 description = "Keeps Discord, Steam and other apps from setting you to away while you are at the computer."
 icon = "assets/icon.svg"
 

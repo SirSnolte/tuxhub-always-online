@@ -2,7 +2,8 @@ use clap::{Parser, Subcommand};
 use serde_json::{Value, json};
 use std::io;
 use std::path::PathBuf;
-use tuxhub_always_online::{backup, client, daemon, impulse, integration, window};
+use tuxhub_always_online::access::{self, Outcome, Prompt};
+use tuxhub_always_online::{backup, client, daemon, integration, window};
 
 /// Keeps Discord, Steam and other apps from setting you to away while you are
 /// at the computer, by sending a harmless input event at a fixed interval.
@@ -94,8 +95,17 @@ fn run(cmd: Command) -> io::Result<()> {
             Ok(())
         }
         Command::Setup => {
-            impulse::setup_access()?;
-            println!("Access to /dev/uinput is set up.");
+            let system = access::System::current();
+            println!(
+                "Your system will ask for your password to let Always Online keep you shown as online."
+            );
+            if system.prompt() == Prompt::First {
+                println!("This first time, the window shows a technical command instead.");
+            }
+            match system.setup()? {
+                Outcome::Done => println!("Access to /dev/uinput is set up."),
+                Outcome::Cancelled => println!("Cancelled; nothing changed."),
+            }
             Ok(())
         }
         Command::Backup { action } => run_backup(action),
@@ -114,9 +124,30 @@ fn run(cmd: Command) -> io::Result<()> {
             for path in integration::uninstall(purge)? {
                 println!("Removed {}", path.display());
             }
-            Ok(())
+            remove_system_files()
         }
     }
+}
+
+/// Removes the polkit policy and the helpers the setup installed. The udev
+/// rule stays, since the other tuxhub tools share it. A closed password window
+/// keeps the files and is no error.
+fn remove_system_files() -> io::Result<()> {
+    let system = access::System::current();
+    if !system.installed() {
+        return Ok(());
+    }
+    println!("Your system will ask for your password to remove the system files of Always Online.");
+    match system.remove()? {
+        Some(Outcome::Done) => println!("Removed {}", access::HELPER_DIR),
+        Some(Outcome::Cancelled) => println!(
+            "Cancelled; the system files were kept ({} and {}).",
+            access::HELPER_DIR,
+            access::POLICY_PATH
+        ),
+        None => {}
+    }
+    Ok(())
 }
 
 /// Goes through the running service, so that it uses the restored settings

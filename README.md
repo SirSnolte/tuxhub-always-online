@@ -95,6 +95,20 @@ rule the other tuxhub tools use). On the command line:
 tuxhub-always-online setup
 ```
 
+Right before the system asks, the interface and the command line say what the
+password is for. The password window has its own text, "Allow Always Online to
+keep you shown as online": the setup installs a polkit action
+(`io.github.sirsnolte.tuxhub.always-online.input-access`) whose fixed helper
+takes no arguments and only writes that rule. The policy goes to
+`/usr/share/polkit-1/actions/` and the helpers to
+`/usr/local/libexec/tuxhub-always-online/`. Until they are installed, the very
+first window can only show the standard text with a command; the interface
+says so. Closing the password window changes nothing and is no error.
+
+`uninstall` removes the policy and the helpers again (one more password
+window, "Remove the system files of Always Online"). The udev rule stays, since
+the other tuxhub tools share it.
+
 Without polkit, create `/etc/udev/rules.d/60-tuxhub-uinput.rules` yourself:
 
 ```

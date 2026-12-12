@@ -11,10 +11,11 @@
 //! (`$XDG_RUNTIME_DIR/tuxhub/always-online.sock`, one JSON object per line),
 //! so all of them always show the same state.
 
+use crate::access;
 use crate::backup;
 use crate::config::{Config, Impulse};
 use crate::engine::{Engine, State};
-use crate::impulse::{self, Device};
+use crate::impulse::Device;
 use crate::integration;
 use crate::live::{self, Failure};
 use crate::paths;
@@ -515,10 +516,21 @@ impl Service {
         let (clients, tx) = (self.clients.clone(), self.tx.clone());
         // The password dialog can take a while; do not block the service.
         std::thread::spawn(move || {
-            let result = impulse::setup_access();
+            let system = access::System::current();
+            // Said before the window opens, so the interface can tell what the
+            // password is for.
             clients.notify(
                 "setup",
-                json!({ "error": result.err().map(|e| e.to_string()) }),
+                json!({ "state": "asking", "first": system.prompt() == access::Prompt::First }),
+            );
+            let result = system.setup();
+            clients.notify(
+                "setup",
+                json!({
+                    "state": "done",
+                    "cancelled": matches!(result, Ok(access::Outcome::Cancelled)),
+                    "error": result.err().map(|e| e.to_string()),
+                }),
             );
             let _ = tx.send(Msg::SetupDone);
         });

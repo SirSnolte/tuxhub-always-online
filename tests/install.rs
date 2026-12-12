@@ -39,6 +39,10 @@ impl Env {
         Self { root, runtime }
     }
 
+    /// Stands in for `/` for the password prompts: no test reaches polkit.
+    fn system(&self) -> PathBuf {
+        self.root.join("system")
+    }
     fn home(&self) -> PathBuf {
         self.root.join("home")
     }
@@ -95,6 +99,7 @@ impl Env {
             .env("XDG_CONFIG_HOME", self.config())
             .env("XDG_DATA_HOME", self.data())
             .env("XDG_RUNTIME_DIR", &self.runtime)
+            .env("TUXHUB_ALWAYS_ONLINE_TEST_ROOT", self.system())
             .env_remove("DBUS_SESSION_BUS_ADDRESS")
             .stdin(Stdio::null())
             .output()
@@ -333,6 +338,7 @@ fn a_development_build_writes_no_integration() {
         .env("XDG_CONFIG_HOME", env.config())
         .env("XDG_DATA_HOME", env.data())
         .env("XDG_RUNTIME_DIR", &env.runtime)
+        .env("TUXHUB_ALWAYS_ONLINE_TEST_ROOT", env.system())
         .env_remove("DBUS_SESSION_BUS_ADDRESS")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -450,4 +456,69 @@ fn the_service_restarts_after_an_update() {
         json!(240)
     );
     assert!(!names(&env.dest()).contains(&"next".to_string()));
+}
+
+/// Puts the files of a done setup and a fake pkexec ending with `code` into
+/// the stand-in for `/`.
+fn fake_setup(env: &Env, code: i32) {
+    use std::os::unix::fs::PermissionsExt;
+    let sys = env.system();
+    let helpers = sys.join("usr/local/libexec/tuxhub-always-online");
+    std::fs::create_dir_all(&helpers).unwrap();
+    std::fs::create_dir_all(sys.join("usr/bin")).unwrap();
+    for name in ["input-access", "remove"] {
+        std::fs::write(helpers.join(name), "#!/bin/sh\n").unwrap();
+    }
+    let script = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$@\" >> '{}'\nexit {code}\n",
+        sys.join("pkexec.log").display()
+    );
+    std::fs::write(sys.join("usr/bin/pkexec"), script).unwrap();
+    std::fs::set_permissions(
+        sys.join("usr/bin/pkexec"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+}
+
+#[test]
+fn uninstall_removes_the_system_files_and_says_so_first() {
+    let env = Env::new("uninstall-system");
+    let rel = env.release();
+    fake_setup(&env, 0);
+    let out = env.run(&rel.join(EXE_NAME), &["uninstall"]);
+    assert!(out.status.success(), "{}", text(&out));
+    let log = std::fs::read_to_string(env.system().join("pkexec.log")).unwrap();
+    assert_eq!(log, "/usr/local/libexec/tuxhub-always-online/remove\n");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        stdout.contains("Your system will ask for your password to remove"),
+        "{stdout}"
+    );
+}
+
+#[test]
+fn uninstall_without_system_files_asks_for_no_password() {
+    let env = Env::new("uninstall-nothing");
+    let rel = env.release();
+    fake_setup(&env, 0);
+    std::fs::remove_dir_all(env.system().join("usr/local")).unwrap();
+    let out = env.run(&rel.join(EXE_NAME), &["uninstall"]);
+    assert!(out.status.success(), "{}", text(&out));
+    assert!(!env.system().join("pkexec.log").exists());
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("password"));
+}
+
+#[test]
+fn a_cancelled_removal_keeps_the_system_files_without_failing() {
+    let env = Env::new("uninstall-cancel");
+    let rel = env.release();
+    fake_setup(&env, 126);
+    let out = env.run(&rel.join(EXE_NAME), &["uninstall"]);
+    assert!(out.status.success(), "{}", text(&out));
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("kept"),
+        "{}",
+        text(&out)
+    );
 }

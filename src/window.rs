@@ -331,6 +331,7 @@ mod tests {
         assert_eq!(get(&ui, "/").status(), StatusCode::OK);
         assert_eq!(get(&ui, "/__tuxhub/bridge.js").status(), StatusCode::OK);
         assert_eq!(get(&ui, "/vendor/webawesome.js").status(), StatusCode::OK);
+        assert_eq!(get(&ui, "/icons/lock.svg").status(), StatusCode::OK);
         for outside in ["/../Cargo.toml", "/%2e%2e/Cargo.toml", "/missing.js"] {
             assert_eq!(
                 get(&ui, outside).status(),
