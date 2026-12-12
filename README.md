@@ -177,4 +177,5 @@ the command line talk to it over the socket of the tuxhub live interface.
 ## License
 
 MIT, see [LICENSE](LICENSE). The interface uses
-[Web Awesome](https://webawesome.com) (MIT), bundled in `ui/vendor`.
+[Web Awesome](https://webawesome.com) (MIT), bundled in `ui/vendor`, and an
+icon from [Lucide](https://lucide.dev) (ISC), bundled in `ui/icons`.
