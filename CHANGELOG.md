@@ -4,6 +4,18 @@ All notable changes are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] - 2026-12-22
+
+### Changed
+
+- The service socket, the window, the installation and the backup come from
+  the crate that all tuxhub tools share, instead of a copy in this repository.
+
+### Security
+
+- Updated crates with known vulnerabilities. The build uses GitHub Actions
+  pinned to commits.
+
 ## [0.4.0] - 2026-12-12
 
 ### Changed
