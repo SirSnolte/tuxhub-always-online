@@ -3,7 +3,8 @@ use serde_json::{Value, json};
 use std::io;
 use std::path::PathBuf;
 use tuxhub_always_online::access::{self, Outcome, Prompt};
-use tuxhub_always_online::{backup, client, daemon, integration, window};
+use tuxhub_always_online::config::Config;
+use tuxhub_always_online::{TOOL, daemon};
 
 /// Keeps Discord, Steam and other apps from setting you to away while you are
 /// at the computer, by sending a harmless input event at a fixed interval.
@@ -69,7 +70,7 @@ enum BackupAction {
 fn main() {
     let cli = Cli::parse();
     let result = match cli.command {
-        None => window::run(),
+        None => TOOL.run_window(),
         Some(cmd) => run(cmd),
     };
     if let Err(e) = result {
@@ -90,7 +91,7 @@ fn run(cmd: Command) -> io::Result<()> {
         Command::On => set(true),
         Command::Off => set(false),
         Command::Test => {
-            client::request("impulse.test", Value::Null)?;
+            TOOL.request("impulse.test", Value::Null)?;
             println!("Sent one impulse.");
             Ok(())
         }
@@ -110,18 +111,20 @@ fn run(cmd: Command) -> io::Result<()> {
         }
         Command::Backup { action } => run_backup(action),
         Command::Install { force } => {
-            let dir = integration::install(force)?;
+            let dir = TOOL.install(force)?;
+            TOOL.refresh_at(&dir, Config::load().start_at_login)?;
+            TOOL.start_service_in(&dir)?;
             println!("Installed to {}.", dir.display());
             println!("Always Online is in the application menu and starts at login.");
             println!(
                 "It stays off until you switch it on; run `{} on` or use the window.",
-                integration::EXE_NAME
+                TOOL.exe
             );
             println!("tuxhub detects this installation automatically.");
             Ok(())
         }
         Command::Uninstall { purge } => {
-            for path in integration::uninstall(purge)? {
+            for path in TOOL.uninstall(purge, &[])? {
                 println!("Removed {}", path.display());
             }
             remove_system_files()
@@ -150,44 +153,22 @@ fn remove_system_files() -> io::Result<()> {
     Ok(())
 }
 
-/// Goes through the running service, so that it uses the restored settings
-/// at once, and works on the files directly if none runs.
 fn run_backup(action: BackupAction) -> io::Result<()> {
     let (method, dir, groups) = match action {
         BackupAction::Export { dir, groups } => ("backup.export", dir, groups),
         BackupAction::Import { dir, groups } => ("backup.import", dir, groups),
     };
-    let dir = std::path::absolute(dir)?;
-    if method == "backup.export" && !dir.exists() {
-        backup::create_private_dir(&dir)?;
-    }
-    let params = json!({ "dir": dir, "groups": groups });
-    let result = match client::connect() {
-        Ok(stream) => client::request_on(&stream, method, params)?,
-        Err(_) => daemon::backup_offline(method, &params)?,
-    };
-    if method == "backup.export" {
-        println!("Exported to {}.", dir.display());
-    } else {
-        let applied: Vec<&str> = result["applied"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str)
-            .collect();
-        println!("Restored: {}", applied.join(", "));
-    }
-    Ok(())
+    TOOL.backup_command(method, &dir, groups, daemon::backup_offline)
 }
 
 fn set(enabled: bool) -> io::Result<()> {
-    client::request("config.set", json!({ "enabled": enabled }))?;
+    TOOL.request("config.set", json!({ "enabled": enabled }))?;
     print_status()
 }
 
 fn print_status() -> io::Result<()> {
-    let s = client::request("status", Value::Null)?;
-    let cfg = client::request("config.get", Value::Null)?;
+    let s = TOOL.request("status", Value::Null)?;
+    let cfg = TOOL.request("config.get", Value::Null)?;
     let state = s["state"].as_str().unwrap_or("unknown");
     println!("State:     {}", describe(state));
     if let Some(n) = s["next_in_s"].as_u64() {

@@ -12,8 +12,7 @@ clap = { version = "4", features = ["derive"] }
 ctrlc = { version = "3", features = ["termination"] }
 evdev = "0.13"
 libc = "0.2"
-tao = "0.37"
-wry = "0.57"
+tuxhub-tool-kit = { git = "https://github.com/SirSnolte/tuxhub", tag = "tool-kit-v0.1.0" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 

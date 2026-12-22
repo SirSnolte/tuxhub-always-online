@@ -6,8 +6,6 @@ use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub const APP_DIR: &str = "tuxhub-always-online";
-
 pub const MIN_INTERVAL_S: u32 = 30;
 pub const MAX_INTERVAL_S: u32 = 1800;
 pub const MAX_HOURS: u32 = 24;
@@ -119,9 +117,7 @@ impl Default for Config {
 
 impl Config {
     pub fn path() -> io::Result<PathBuf> {
-        Ok(crate::paths::config_home()?
-            .join(APP_DIR)
-            .join("config.json"))
+        Ok(crate::TOOL.config_dir()?.join("config.json"))
     }
 
     /// Loads the configuration. A missing or unreadable file yields the defaults.
