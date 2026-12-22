@@ -27,9 +27,19 @@ const DEVICE_NAME: &str = "tuxhub-always-online";
 
 // ----------------------------------------------------------------- device
 
+/// Devices with the same name that were there before the first test started a
+/// service, such as the one of a tuxhub-always-online the user runs.
+static OTHER_NODES: std::sync::LazyLock<Vec<PathBuf>> = std::sync::LazyLock::new(all_nodes);
+
+fn our_nodes() -> Vec<PathBuf> {
+    let mut nodes = all_nodes();
+    nodes.retain(|n| !OTHER_NODES.contains(n));
+    nodes
+}
+
 /// Paths of the event nodes of every virtual device of the tool, from the
 /// kernel's list of input devices.
-fn our_nodes() -> Vec<PathBuf> {
+fn all_nodes() -> Vec<PathBuf> {
     let text = std::fs::read_to_string("/proc/bus/input/devices").unwrap_or_default();
     text.split("\n\n")
         .filter(|block| block.contains(&format!("Name=\"{DEVICE_NAME}\"")))
@@ -185,6 +195,7 @@ fn answers_the_live_protocol() {
 
 #[test]
 fn a_new_installation_sends_nothing_and_creates_no_device() {
+    std::sync::LazyLock::force(&OTHER_NODES);
     let env = Env::new("quiet");
     let _service = env.daemon();
     let mut c = env.connect();
@@ -442,6 +453,7 @@ fn impulses_arrive_and_the_device_goes_with_the_switch() {
     if !can_test_the_device() {
         return;
     }
+    std::sync::LazyLock::force(&OTHER_NODES);
     let env = Env::new("device");
     let _service = env.daemon();
     let watcher = watch();
@@ -505,6 +517,7 @@ fn the_device_is_gone_when_the_service_ends() {
     if !can_test_the_device() {
         return;
     }
+    std::sync::LazyLock::force(&OTHER_NODES);
     let env = Env::new("end");
     let mut service = env.daemon();
     let _watcher = watch();
