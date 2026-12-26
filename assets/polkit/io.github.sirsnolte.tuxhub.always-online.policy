@@ -10,8 +10,8 @@
   <action id="io.github.sirsnolte.tuxhub.always-online.input-access">
     <description>Set up the input access of Always Online</description>
     <description xml:lang="de">Eingabezugriff von Always Online einrichten</description>
-    <message>Allow Always Online to keep you shown as online</message>
-    <message xml:lang="de">Always Online erlauben, dich als online anzuzeigen</message>
+    <message>Allow your programs to click and type, so that Always Online can keep you shown as online</message>
+    <message xml:lang="de">Deinen Programmen erlauben, zu klicken und zu tippen, damit Always Online dich als online anzeigen kann</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>

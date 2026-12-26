@@ -15,6 +15,10 @@ All notable changes are documented in this file. The format follows
 
 - Updated crates with known vulnerabilities. The build uses GitHub Actions
   pinned to commits.
+- The setup of the input access says that every program you run can click and
+  type afterwards, not only Always Online.
+- `uninstall` also removes the shared udev rule, unless Autoclicker is
+  installed.
 
 ## [0.4.0] - 2026-12-12
 

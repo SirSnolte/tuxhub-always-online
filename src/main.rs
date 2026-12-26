@@ -98,7 +98,7 @@ fn run(cmd: Command) -> io::Result<()> {
         Command::Setup => {
             let system = access::System::current();
             println!(
-                "Your system will ask for your password to let Always Online keep you shown as online."
+                "Your system will ask for your password so that Always Online can keep you shown as online. After that, every program you run can click and type for you."
             );
             if system.prompt() == Prompt::First {
                 println!("This first time, the window shows a technical command instead.");
@@ -132,12 +132,24 @@ fn run(cmd: Command) -> io::Result<()> {
     }
 }
 
-/// Removes the polkit policy and the helpers the setup installed. The udev
-/// rule stays, since the other tuxhub tools share it. A closed password window
-/// keeps the files and is no error.
+/// Says so if the shared udev rule is still there, for example because the
+/// other tool that uses it is installed.
+fn report_kept_rule(system: &access::System) {
+    if system.has_rule() {
+        println!(
+            "Kept {0}: it lets every program you run click and type. \
+             Once no other tuxhub tool needs it, remove it with `sudo rm {0}`.",
+            tuxhub_always_online::impulse::UDEV_RULE_PATH
+        );
+    }
+}
+
+/// Removes what the setup installed. A closed password window keeps the files
+/// and is no error.
 fn remove_system_files() -> io::Result<()> {
     let system = access::System::current();
     if !system.installed() {
+        report_kept_rule(&system);
         return Ok(());
     }
     println!("Your system will ask for your password to remove the system files of Always Online.");
@@ -150,6 +162,7 @@ fn remove_system_files() -> io::Result<()> {
         ),
         None => {}
     }
+    report_kept_rule(&system);
     Ok(())
 }
 

@@ -466,8 +466,11 @@ fn fake_setup(env: &Env, code: i32) {
     let helpers = sys.join("usr/local/libexec/tuxhub-always-online");
     std::fs::create_dir_all(&helpers).unwrap();
     std::fs::create_dir_all(sys.join("usr/bin")).unwrap();
-    for name in ["input-access", "remove"] {
-        std::fs::write(helpers.join(name), "#!/bin/sh\n").unwrap();
+    for (name, script) in [
+        ("input-access", "#!/bin/sh\n"),
+        ("remove", tuxhub_always_online::access::REMOVE_SCRIPT),
+    ] {
+        std::fs::write(helpers.join(name), script).unwrap();
     }
     let script = format!(
         "#!/bin/sh\nprintf '%s\\n' \"$@\" >> '{}'\nexit {code}\n",

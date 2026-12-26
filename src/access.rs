@@ -113,13 +113,26 @@ impl System {
         }
     }
 
-    /// Removes the policy and the helpers; `None` if there are none. Asks for
-    /// the password.
+    /// Whether the shared udev rule is there.
+    pub fn has_rule(&self) -> bool {
+        self.path(crate::impulse::UDEV_RULE_PATH).exists()
+    }
+
+    /// Removes the policy, the helpers and, unless Autoclicker needs it, the
+    /// udev rule; `None` if the setup left nothing. Asks for the password.
     pub fn remove(&self) -> io::Result<Option<Outcome>> {
         if !self.installed() {
             return Ok(None);
         }
-        self.pkexec(&[REMOVE_HELPER], b"").map(Some)
+        // The helper of an earlier version keeps the udev rule.
+        let current =
+            std::fs::read(self.path(REMOVE_HELPER)).is_ok_and(|h| h == REMOVE_SCRIPT.as_bytes());
+        if current {
+            self.pkexec(&[REMOVE_HELPER], b"").map(Some)
+        } else {
+            self.pkexec(&["/bin/sh", "-c", REMOVE_SCRIPT, "sh"], b"")
+                .map(Some)
+        }
     }
 
     fn pkexec(&self, args: &[&str], input: &[u8]) -> io::Result<Outcome> {
@@ -301,6 +314,14 @@ mod tests {
         assert_eq!(root.system().remove().unwrap(), Some(Outcome::Done));
         assert_eq!(root.args(), [REMOVE_HELPER]);
 
+        // The helper of an earlier version would keep the udev rule.
+        root.write(REMOVE_HELPER, "#!/bin/sh\n# an older version\n");
+        assert_eq!(root.system().remove().unwrap(), Some(Outcome::Done));
+        assert_eq!(
+            root.args().join("\n"),
+            format!("/bin/sh\n-c\n{REMOVE_SCRIPT}\nsh")
+        );
+
         let root = Root::new("remove-cancel");
         root.pkexec(126);
         root.install();
@@ -373,6 +394,70 @@ mod tests {
     }
 
     #[test]
+    fn removing_the_access_takes_the_shared_rule_unless_the_other_tool_is_there() {
+        // Runs the real script with its fixed paths moved into a scratch
+        // folder and stand-ins for udevadm and getent.
+        let other_helper = "usr/local/libexec/tuxhub-autoclicker/x";
+        let other_launcher =
+            "home/.local/share/applications/io.github.sirsnolte.TuxhubAutoclicker.desktop";
+        for (name, other, stays) in [
+            ("alone", None, false),
+            ("other-helper", Some(other_helper), true),
+            ("other-launcher", Some(other_launcher), true),
+        ] {
+            let root =
+                std::env::temp_dir().join(format!("tuxhub-tao-rule-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&root);
+            let put = |path: &str, text: &str| {
+                let path = root.join(path.trim_start_matches('/'));
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(&path, text).unwrap();
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            };
+            let r = root.display();
+            put(
+                "bin/udevadm",
+                &format!("#!/bin/sh\necho \"$*\" >>'{r}/udevadm.log'\n"),
+            );
+            put(
+                "bin/getent",
+                &format!(
+                    "#!/bin/sh\n[ \"$*\" = 'passwd 1000' ] && echo 'u:x:1000:1000::{r}/home:/bin/sh'\n"
+                ),
+            );
+            for path in [
+                crate::impulse::UDEV_RULE_PATH,
+                POLICY_PATH,
+                SETUP_HELPER,
+                REMOVE_HELPER,
+            ] {
+                put(path, "");
+            }
+            if let Some(other) = other {
+                put(other, "");
+            }
+            let script = REMOVE_SCRIPT
+                .replace("/usr/local/", &format!("{r}/usr/local/"))
+                .replace("/usr/share/", &format!("{r}/usr/share/"))
+                .replace("/etc/", &format!("{r}/etc/"))
+                .replace("PATH=/usr/sbin", &format!("PATH={r}/bin:/usr/sbin"));
+            let out = Command::new("sh")
+                .args(["-c", &script])
+                .env("PKEXEC_UID", "1000")
+                .output()
+                .unwrap();
+            assert!(out.status.success(), "{name}: {out:?}");
+            let there = |path: &str| root.join(path.trim_start_matches('/')).exists();
+            assert_eq!(there(crate::impulse::UDEV_RULE_PATH), stays, "{name}");
+            assert!(!there(POLICY_PATH) && !there(HELPER_DIR), "{name}");
+            let log = std::fs::read_to_string(root.join("udevadm.log")).unwrap_or_default();
+            let reloaded = "control --reload-rules\ntrigger --name-match=uinput\n";
+            assert_eq!(log, if stays { "" } else { reloaded }, "{name}");
+            std::fs::remove_dir_all(&root).unwrap();
+        }
+    }
+
+    #[test]
     fn the_helpers_never_end_with_the_codes_of_pkexec() {
         for script in [setup_script(), REMOVE_SCRIPT.to_owned()] {
             assert!(!script.contains("exit 126") && !script.contains("exit 127"));
@@ -423,7 +508,7 @@ mod tests {
             xpath(&format!(
                 "string(//action[@id='{SETUP_ACTION}']/message[not(@xml:lang)])"
             )),
-            "Allow Always Online to keep you shown as online"
+            "Allow your programs to click and type, so that Always Online can keep you shown as online"
         );
     }
 
